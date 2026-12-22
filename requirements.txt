@@ -1,0 +1,10 @@
+Flask
+pandas
+numpy
+scikit-learn
+gensim
+nltk
+sentence-transformers
+torch
+Pillow
+matplotlib

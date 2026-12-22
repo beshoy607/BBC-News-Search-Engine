@@ -1,0 +1,10 @@
+# Downloaded or generated, see README
+bbc_news.csv
+bbc_image_data.csv
+bbc_images/
+bbc_images_zip.zip
+bert_embeddings.pkl
+
+__pycache__/
+.venv/
+.ipynb_checkpoints/

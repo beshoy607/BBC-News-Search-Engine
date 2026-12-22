@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>BBC News Search Engine</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+
+<body>
+
+<button class="theme-toggle" onclick="toggleTheme()">🌗 Theme</button>
+
+<div class="container">
+
+    <div class="hero">
+        <h1>BBC News Search Engine</h1>
+
+        <div class="badge">
+            🚀 Powered by Word2Vec & BERT Embeddings
+        </div>
+
+        <p>
+            TF-IDF Ranking • Word2Vec Query Expansion •
+            BERT Semantic Search • Image Retrieval
+        </p>
+
+        <form method="POST" class="search-box">
+
+            <div class="search-input-wrap">
+
+                <input id="searchInput"
+                       type="text"
+                       name="query"
+                       placeholder="Search news..."
+                       value="{{ query }}"
+                       autocomplete="off"
+                       required>
+
+                <button type="button"
+                        class="voice-btn"
+                        onclick="startVoiceSearch()">🎤</button>
+
+                <div id="liveSuggestions"
+                     class="live-suggestions"></div>
+
+            </div>
+
+            <select name="search_mode">
+                <option value="semantic">Word2Vec Semantic</option>
+                <option value="bert">BERT Semantic Search</option>
+                <option value="tfidf">TF-IDF Only</option>
+            </select>
+
+            <select name="top_n">
+                <option value="5">Top 5</option>
+                <option value="10">Top 10</option>
+                <option value="20">Top 20</option>
+            </select>
+
+            <select name="sort_by">
+                <option value="desc">Highest Score</option>
+                <option value="asc">Lowest Score</option>
+            </select>
+
+            <button type="submit">Search</button>
+
+            <!-- YEAR FILTERS -->
+
+            <div class="year-filter-box">
+
+                <div class="year-item">
+                    <label>
+                        From Year:
+                        <span id="fromYearValue">
+                            {{ selected_from_year }}
+                        </span>
+                    </label>
+
+                    <input type="range"
+                           id="fromYear"
+                           name="from_year"
+                           min="{{ min_year }}"
+                           max="{{ max_year }}"
+                           value="{{ selected_from_year }}">
+                </div>
+
+                <div class="year-item">
+                    <label>
+                        To Year:
+                        <span id="toYearValue">
+                            {{ selected_to_year }}
+                        </span>
+                    </label>
+
+                    <input type="range"
+                           id="toYear"
+                           name="to_year"
+                           min="{{ min_year }}"
+                           max="{{ max_year }}"
+                           value="{{ selected_to_year }}">
+                </div>
+
+            </div>
+
+        </form>
+
+        <div class="suggestions">
+            <button type="button" onclick="fillSearch('war')">war</button>
+            <button type="button" onclick="fillSearch('donald trump')">donald trump</button>
+            <button type="button" onclick="fillSearch('ukraine')">ukraine</button>
+            <button type="button" onclick="fillSearch('football')">football</button>
+            <button type="button" onclick="fillSearch('oil prices')">oil prices</button>
+            <button type="button" onclick="fillSearch('fire')">fire</button>
+        </div>
+    </div>
+
+    {% if expanded_query %}
+    <div class="expanded">
+        <b>Expanded Query:</b>
+
+        {% for word in expanded_query %}
+            <span>{{ word }}</span>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if results %}
+    <div class="stats-bar">
+
+        <div>📄 Results: {{ results|length }}</div>
+
+        {% if search_time %}
+        <div>⚡ Time: {{ search_time }} sec</div>
+        {% endif %}
+
+        <div>📊 Avg Score: {{ avg_score }}</div>
+
+        <div>🏷 Top Category: {{ top_category }}</div>
+
+        <div>🧠 Engine: Smart Semantic Retrieval</div>
+
+    </div>
+    {% endif %}
+
+    {% if recent_searches %}
+    <div class="recent-box">
+
+        <h3>Recent Searches</h3>
+
+        <div class="recent-list">
+
+            {% for item in recent_searches %}
+                <button type="button"
+                        onclick="fillSearch('{{ item }}')">
+                    {{ item }}
+                </button>
+            {% endfor %}
+
+        </div>
+    </div>
+    {% endif %}
+
+    {% if results %}
+    <div class="results-title">
+        <h2>Search Results</h2>
+    </div>
+
+    <div class="results">
+
+        {% for r in results %}
+        <div class="card">
+
+            <div class="image-box">
+
+                {% if r.image %}
+                    <img src="{{ r.image }}">
+                {% else %}
+                    <div class="no-image">No Image</div>
+                {% endif %}
+
+            </div>
+
+            <div class="content">
+
+                <div class="top-row">
+
+                    <span class="category">
+                        {{ r.category }}
+                    </span>
+
+                    <span class="match">
+                        {{ r.match }}% Match
+                    </span>
+
+                    {% if r.year %}
+                    <span class="category">
+                        {{ r.year }}
+                    </span>
+                    {% endif %}
+
+                </div>
+
+                <h3>{{ r.title|safe }}</h3>
+
+                <p>{{ r.description|safe }}</p>
+
+                <div class="meta">
+
+                    <span>
+                        Score: {{ r.score }}
+                    </span>
+
+                    <a href="{{ r.link }}"
+                       target="_blank">
+                        Open Article
+                    </a>
+
+                </div>
+
+            </div>
+
+        </div>
+        {% endfor %}
+
+    </div>
+
+    {% elif query %}
+
+    <div class="empty">
+        🔍 No matching articles found
+        <br><br>
+        Try another search keyword
+    </div>
+
+    {% endif %}
+
+</div>
+
+<script>
+
+document.querySelector("form").addEventListener(
+    "submit",
+    function() {
+        document.body.classList.add("loading");
+    }
+);
+
+function fillSearch(text) {
+
+    const input =
+        document.querySelector('input[name="query"]');
+
+    input.value = text;
+
+    input.focus();
+}
+
+function toggleTheme() {
+
+    document.body.classList.toggle("light-mode");
+
+    if (document.body.classList.contains("light-mode")) {
+        localStorage.setItem("theme", "light");
+    }
+
+    else {
+        localStorage.setItem("theme", "dark");
+    }
+}
+
+if (localStorage.getItem("theme") === "light") {
+    document.body.classList.add("light-mode");
+}
+
+function startVoiceSearch() {
+
+    const SpeechRecognition =
+        window.SpeechRecognition ||
+        window.webkitSpeechRecognition;
+
+    if (!SpeechRecognition) {
+
+        alert(
+            "Voice search is not supported in this browser. Please use Google Chrome."
+        );
+
+        return;
+    }
+
+    const recognition = new SpeechRecognition();
+
+    recognition.lang = "en-US";
+
+    recognition.interimResults = false;
+
+    recognition.maxAlternatives = 1;
+
+    recognition.start();
+
+    recognition.onstart = function() {
+        document.querySelector(".voice-btn").textContent = "🎙️";
+    };
+
+    recognition.onresult = function(event) {
+
+        const text = event.results[0][0].transcript;
+
+        document.querySelector(
+            'input[name="query"]'
+        ).value = text;
+    };
+
+    recognition.onerror = function(event) {
+        alert("Microphone error: " + event.error);
+    };
+
+    recognition.onend = function() {
+        document.querySelector(".voice-btn").textContent = "🎤";
+    };
+}
+
+const suggestions = [
+    "war",
+    "donald trump",
+    "ukraine",
+    "football",
+    "oil prices",
+    "bbc",
+    "covid",
+    "fire",
+    "russia",
+    "election",
+    "business",
+    "technology",
+    "israel",
+    "gaza",
+    "biden",
+    "kamala"
+];
+
+const input =
+    document.getElementById("searchInput");
+
+const box =
+    document.getElementById("liveSuggestions");
+
+input.addEventListener("input", function() {
+
+    const value = input.value.toLowerCase();
+
+    box.innerHTML = "";
+
+    if (value.length === 0) {
+
+        box.style.display = "none";
+
+        return;
+    }
+
+    const matched =
+        suggestions.filter(
+            item => item.startsWith(value)
+        ).slice(0, 5);
+
+    if (matched.length === 0) {
+
+        box.style.display = "none";
+
+        return;
+    }
+
+    matched.forEach(item => {
+
+        const div =
+            document.createElement("div");
+
+        div.textContent = item;
+
+        div.onclick = function() {
+
+            input.value = item;
+
+            box.style.display = "none";
+        };
+
+        box.appendChild(div);
+    });
+
+    box.style.display = "block";
+});
+
+
+/* YEAR FILTERS */
+
+const fromSlider =
+    document.getElementById("fromYear");
+
+const toSlider =
+    document.getElementById("toYear");
+
+const fromValue =
+    document.getElementById("fromYearValue");
+
+const toValue =
+    document.getElementById("toYearValue");
+
+fromSlider.addEventListener("input", function() {
+
+    fromValue.textContent = fromSlider.value;
+
+    if (parseInt(fromSlider.value) >
+        parseInt(toSlider.value)) {
+
+        toSlider.value = fromSlider.value;
+
+        toValue.textContent = toSlider.value;
+    }
+});
+
+toSlider.addEventListener("input", function() {
+
+    toValue.textContent = toSlider.value;
+
+    if (parseInt(toSlider.value) <
+        parseInt(fromSlider.value)) {
+
+        fromSlider.value = toSlider.value;
+
+        fromValue.textContent = fromSlider.value;
+    }
+});
+
+</script>
+
+</body>
+</html>
